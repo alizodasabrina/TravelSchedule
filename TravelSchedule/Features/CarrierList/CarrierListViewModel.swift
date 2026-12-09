@@ -23,6 +23,8 @@ final class CarrierListViewModel {
 
     var filterOptions = FilterOptions()
 
+    private var hasLoaded = false
+
     var filteredSegments: [Components.Schemas.Segment] {
         segments.filter { segment in
             if filterOptions.showTransfers == false, segment.has_transfers == true {
@@ -40,13 +42,16 @@ final class CarrierListViewModel {
 
     @MainActor
     func load() async {
-        guard let fromCode = search.from.city.code, let toCode = search.to.city.code else {
-            state = .success
+        guard !hasLoaded else { return }
+
+        guard
+            let fromCode = search.from.station.code ?? search.from.city.code,
+            let toCode = search.to.station.code ?? search.to.city.code
+        else {
             segments = []
+            state = .success
             return
         }
-
-        state = .loading
 
         guard
             let apiKey = Bundle.main.object(forInfoDictionaryKey: "RASP_API_KEY") as? String,
@@ -57,35 +62,31 @@ final class CarrierListViewModel {
             return
         }
 
+        state = .loading
+
         let client = Client(serverURL: serverURL, transport: URLSessionTransport())
         let service = SearchService(client: client, apiKey: apiKey)
 
         do {
-            let response = try await service.getSchedualBetweenStations(from: fromCode, to: toCode)
+            let response = try await service.getScheduleBetweenStations(from: fromCode, to: toCode, date: Self.requestDateFormatter.string(from: Date()))
             segments = response.segments ?? []
             state = .success
-        } catch let error as URLError {
-            state = error.code == .notConnectedToInternet ? .noInternet : .serverError
+            hasLoaded = true
+        } catch where error.isCancellation {
+            return
         } catch {
-            state = .serverError
+            state = error.isNoInternet ? .noInternet : .serverError
         }
     }
+
+    private static let requestDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
+    }()
 
     private func departureHour(_ segment: Components.Schemas.Segment) -> Int? {
-        guard let departure = segment.departure else { return nil }
-        let timePart = departure.split(separator: " ").last ?? Substring(departure)
-        let hourPart = timePart.split(separator: ":").first
-        return hourPart.flatMap { Int($0) }
-    }
-}
-
-private extension DepartureTime {
-    func matches(hour: Int) -> Bool {
-        switch self {
-        case .morning: return (6..<12).contains(hour)
-        case .afternoon: return (12..<18).contains(hour)
-        case .evening: return (18..<24).contains(hour)
-        case .night: return (0..<6).contains(hour)
-        }
+        segment.departure?.scheduleHour
     }
 }

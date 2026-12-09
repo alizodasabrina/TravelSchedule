@@ -11,19 +11,20 @@ struct SearchField: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
-                .foregroundColor(.secondary)
+            Image(systemName: SystemImage.magnifyingGlass)
+                .foregroundStyle(.secondary)
             TextField(placeholder, text: $text)
+                .tint(Color(.accent))
             if !text.isEmpty {
                 Button(action: { text = "" }) {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundColor(.secondary)
+                    Image(systemName: SystemImage.clearText)
+                        .foregroundStyle(.secondary)
                 }
             }
         }
         .padding(.horizontal, 12)
         .frame(height: 36)
-        .background(Color(.systemGray6))
+        .background(Color(.tertiarySystemFill))
         .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 }

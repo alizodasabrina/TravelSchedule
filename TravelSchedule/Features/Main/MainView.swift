@@ -5,18 +5,6 @@
 
 import SwiftUI
 
-struct RouteEndpoint: Hashable {
-    let city: City
-    let station: Station
-
-    var title: String { "\(city.title) (\(station.title))" }
-}
-
-struct RouteSearch: Hashable {
-    let from: RouteEndpoint
-    let to: RouteEndpoint
-}
-
 struct MainView: View {
     private enum ActiveField: Identifiable {
         case from
@@ -28,6 +16,7 @@ struct MainView: View {
     @State private var fromEndpoint: RouteEndpoint?
     @State private var toEndpoint: RouteEndpoint?
     @State private var activeField: ActiveField?
+    @State private var stationsListViewModel = StationsListViewModel()
 
     private var canSearch: Bool {
         fromEndpoint != nil && toEndpoint != nil
@@ -46,9 +35,13 @@ struct MainView: View {
 
             Spacer()
         }
+        .appBackground()
+        .onAppear {
+            stationsListViewModel.loadIfNeeded()
+        }
         .fullScreenCover(item: $activeField) { field in
             NavigationStack {
-                CityListView(onSelect: { city, station in
+                CityListView(stationsListViewModel: stationsListViewModel, onSelect: { city, station in
                     let endpoint = RouteEndpoint(city: city, station: station)
                     switch field {
                     case .from: fromEndpoint = endpoint
@@ -66,23 +59,21 @@ struct MainView: View {
     private var routeCard: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 20)
-                .fill(Color.accentColor)
+                .fill(Color(.accent))
 
             HStack(spacing: 0) {
                 VStack(spacing: 0) {
                     fieldRow(title: "Откуда", text: fromEndpoint?.title) { activeField = .from }
-                    Divider()
-                        .padding(.leading, 16)
                     fieldRow(title: "Куда", text: toEndpoint?.title) { activeField = .to }
                 }
                 .background(Color.white)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .clipShape(RoundedRectangle(cornerRadius: 20))
                 .padding(.vertical, 16)
                 .padding(.leading, 16)
 
-                Button(action: swapCities) {
-                    Image(systemName: "arrow.2.squarepath")
-                        .foregroundColor(.accentColor)
+                Button(action: didTapSwapButton) {
+                    Image(.iconChange)
+                        .foregroundStyle(Color(.accent))
                         .frame(width: 36, height: 36)
                         .background(Color.white)
                         .clipShape(Circle())
@@ -97,15 +88,19 @@ struct MainView: View {
         Button(action: action) {
             HStack {
                 Text(text ?? title)
-                    .foregroundColor(text == nil ? .secondary : .primary)
+                    .font(.system(size: 17, weight: .regular))
+                    .tracking(-0.41)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .foregroundStyle(text == nil ? Color(.grayUniversal) : Color(.cardText))
                 Spacer()
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 13)
             .frame(height: 48)
         }
     }
 
-    private func swapCities() {
+    private func didTapSwapButton() {
         swap(&fromEndpoint, &toEndpoint)
     }
 
@@ -115,10 +110,9 @@ struct MainView: View {
                 NavigationLink(value: RouteSearch(from: fromEndpoint, to: toEndpoint)) {
                     Text("Найти")
                         .font(.system(size: 17, weight: .bold))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 32)
-                        .padding(.vertical, 12)
-                        .background(Color.accentColor)
+                        .foregroundStyle(.white)
+                        .frame(width: 150, height: 60)
+                        .background(Color(.accent))
                         .clipShape(RoundedRectangle(cornerRadius: 16))
                 }
             }

@@ -11,17 +11,22 @@ struct RootTabView: View {
             NavigationStack {
                 MainView()
             }
+            .toolbarBackground(Color(.background), for: .tabBar)
+            .toolbarBackground(.visible, for: .tabBar)
             .tabItem {
-                Image(systemName: "arrow.up.message.fill")
+                Image(.tabSchedule)
             }
 
             NavigationStack {
                 SettingsView()
             }
+            .toolbarBackground(Color(.background), for: .tabBar)
+            .toolbarBackground(.visible, for: .tabBar)
             .tabItem {
-                Image(systemName: "gearshape.fill")
+                Image(.tabSettings)
             }
         }
+        .tint(.primary)
     }
 }
 

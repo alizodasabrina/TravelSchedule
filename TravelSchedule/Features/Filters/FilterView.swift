@@ -10,29 +10,29 @@ struct FilterView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 32) {
-            VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text("Время отправления")
                     .font(.system(size: 24, weight: .bold))
+                    .padding(.bottom, 16)
 
                 ForEach(DepartureTime.allCases, id: \.self) { time in
-                    Button(action: { toggle(time) }) {
-                        HStack {
-                            Text(time.rawValue)
-                            Spacer()
-                            Image(systemName: options.selectedTimes.contains(time) ? "checkmark.square.fill" : "square")
-                        }
-                        .foregroundColor(.primary)
-                    }
+                    row(
+                        title: time.rawValue,
+                        icon: options.selectedTimes.contains(time) ? .iconCheckboxOn : .iconCheckboxOff,
+                        action: { toggle(time) }
+                    )
                 }
             }
 
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text("Показывать варианты с пересадками")
                     .font(.system(size: 24, weight: .bold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 16)
 
-                radioRow(title: "Да", value: true)
-                radioRow(title: "Нет", value: false)
+                row(title: "Да", icon: options.showTransfers == true ? .iconRadioOn : .iconRadioOff, action: { options.showTransfers = true })
+                row(title: "Нет", icon: options.showTransfers == false ? .iconRadioOn : .iconRadioOff, action: { options.showTransfers = false })
             }
 
             Spacer()
@@ -40,24 +40,22 @@ struct FilterView: View {
             if options.isActive {
                 Button(action: { dismiss() }) {
                     Text("Применить")
-                        .foregroundColor(.white)
+                        .foregroundStyle(.white)
                         .font(.system(size: 17, weight: .bold))
                         .frame(maxWidth: .infinity, maxHeight: 60)
-                        .background(Color.accentColor)
+                        .background(Color(.accent))
                         .clipShape(RoundedRectangle(cornerRadius: 16))
                 }
             }
         }
         .padding(16)
-        .navigationTitle("Фильтрация")
-        .navigationBarTitleDisplayMode(.inline)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .appBackground()
+        .toolbar(.hidden, for: .tabBar)
         .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .navigationBarLeading) {
-                Button(action: { dismiss() }) {
-                    Image(systemName: "chevron.left")
-                        .foregroundColor(.primary)
-                }
+                BackButton()
             }
         }
     }
@@ -70,15 +68,15 @@ struct FilterView: View {
         }
     }
 
-    private func radioRow(title: String, value: Bool) -> some View {
-        Button(action: { options.showTransfers = value }) {
-            HStack {
-                Text(title)
-                Spacer()
-                Image(systemName: options.showTransfers == value ? "record.circle.fill" : "circle")
+    private func row(title: String, icon: ImageResource, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            ListRowContent(title: title) {
+                Image(icon)
+                    .foregroundStyle(.primary)
+                    .frame(width: 24, height: 24)
             }
-            .foregroundColor(.primary)
         }
+        .buttonStyle(.plain)
     }
 }
 

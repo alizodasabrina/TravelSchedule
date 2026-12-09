@@ -6,30 +6,32 @@
 import SwiftUI
 
 struct ErrorView: View {
-    let imageName: String
+    let image: ImageResource
     let message: String
 
     var body: some View {
         VStack(spacing: 16) {
-            Image(imageName)
+            Image(image)
                 .resizable()
                 .scaledToFit()
                 .frame(width: 223, height: 223)
             Text(message)
                 .font(.system(size: 24, weight: .bold))
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .appBackground()
     }
 }
 
 struct NoInternetView: View {
     var body: some View {
-        ErrorView(imageName: "NoInternet", message: "Нет интернета")
+        ErrorView(image: .noInternet, message: "Нет интернета")
     }
 }
 
 struct ServerErrorView: View {
     var body: some View {
-        ErrorView(imageName: "ServerError", message: "Ошибка сервера")
+        ErrorView(image: .serverError, message: "Ошибка сервера")
     }
 }
 

@@ -6,17 +6,47 @@
 import SwiftUI
 
 struct CityListView: View {
+    let stationsListViewModel: StationsListViewModel
     let onSelect: (City, Station) -> Void
 
-    @Environment(\.dismiss) private var dismiss
     @State private var searchText = ""
 
     private var filteredCities: [City] {
-        guard !searchText.isEmpty else { return City.mock }
-        return City.mock.filter { $0.title.localizedCaseInsensitiveContains(searchText) }
+        searchText.isEmpty ? City.mock : City.mock.filter { $0.title.localizedCaseInsensitiveContains(searchText) }
     }
 
     var body: some View {
+        Group {
+            switch stationsListViewModel.state {
+            case .noInternet:
+                NoInternetView()
+            case .serverError:
+                ServerErrorView()
+            case .loading, .success:
+                content
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .appBackground()
+        .navigationTitle("Выбор города")
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) {
+                BackButton()
+            }
+        }
+        .navigationDestination(for: City.self) { city in
+            StationListView(city: city, stationsListViewModel: stationsListViewModel, onSelect: { station in
+                onSelect(city, station)
+            })
+        }
+        .onAppear {
+            stationsListViewModel.loadIfNeeded()
+        }
+    }
+
+    private var content: some View {
         VStack(spacing: 0) {
             SearchField(text: $searchText)
                 .padding(.horizontal, 16)
@@ -28,36 +58,27 @@ struct CityListView: View {
                     .font(.system(size: 24, weight: .bold))
                 Spacer()
             } else {
-                List(filteredCities) { city in
-                    NavigationLink(value: city) {
-                        Text(city.title)
-                            .foregroundColor(.primary)
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        ForEach(filteredCities) { city in
+                            NavigationLink(value: city) {
+                                ListRowContent(title: city.title) {
+                                    Image(.iconChevron)
+                                        .foregroundStyle(.primary)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
-                }
-                .listStyle(.plain)
-            }
-        }
-        .navigationTitle("Выбор города")
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                Button(action: { dismiss() }) {
-                    Image(systemName: "chevron.left")
-                        .foregroundColor(.primary)
+                    .padding(.horizontal, 16)
                 }
             }
-        }
-        .navigationDestination(for: City.self) { city in
-            StationListView(city: city, onSelect: { station in
-                onSelect(city, station)
-            })
         }
     }
 }
 
 #Preview {
     NavigationStack {
-        CityListView(onSelect: { _, _ in })
+        CityListView(stationsListViewModel: StationsListViewModel(), onSelect: { _, _ in })
     }
 }

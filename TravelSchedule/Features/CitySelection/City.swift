@@ -18,8 +18,8 @@ struct City: Identifiable, Hashable {
     }
 
     static let mock: [City] = [
-        City(title: "Москва", code: "c146"),
-        City(title: "Санкт Петербург", code: "c213"),
+        City(title: "Москва", code: "c213"),
+        City(title: "Санкт Петербург", code: "c2"),
         City(title: "Сочи"),
         City(title: "Горный воздух"),
         City(title: "Краснодар"),

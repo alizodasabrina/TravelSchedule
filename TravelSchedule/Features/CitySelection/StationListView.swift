@@ -7,17 +7,49 @@ import SwiftUI
 
 struct StationListView: View {
     let city: City
+    let stationsListViewModel: StationsListViewModel
     let onSelect: (Station) -> Void
 
-    @Environment(\.dismiss) private var dismiss
     @State private var searchText = ""
 
+    @State private var stations: [Station] = []
+
     private var filteredStations: [Station] {
-        guard !searchText.isEmpty else { return Station.mock }
-        return Station.mock.filter { $0.title.localizedCaseInsensitiveContains(searchText) }
+        searchText.isEmpty ? stations : stations.filter { $0.title.localizedCaseInsensitiveContains(searchText) }
     }
 
     var body: some View {
+        Group {
+            switch stationsListViewModel.state {
+            case .loading:
+                ProgressView()
+            case .success:
+                content
+            case .noInternet:
+                NoInternetView()
+            case .serverError:
+                ServerErrorView()
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .appBackground()
+        .navigationTitle("Выбор станции")
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) {
+                BackButton()
+            }
+        }
+        .onAppear {
+            stationsListViewModel.loadIfNeeded()
+        }
+        .task(id: stationsListViewModel.state) {
+            stations = stationsListViewModel.stations(for: city)
+        }
+    }
+
+    private var content: some View {
         VStack(spacing: 0) {
             SearchField(text: $searchText)
                 .padding(.horizontal, 16)
@@ -29,28 +61,19 @@ struct StationListView: View {
                     .font(.system(size: 24, weight: .bold))
                 Spacer()
             } else {
-                List(filteredStations) { station in
-                    Button(action: { onSelect(station) }) {
-                        HStack {
-                            Text(station.title)
-                                .foregroundColor(.primary)
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .foregroundColor(.secondary)
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        ForEach(filteredStations) { station in
+                            Button(action: { onSelect(station) }) {
+                                ListRowContent(title: station.title) {
+                                    Image(.iconChevron)
+                                        .foregroundStyle(.primary)
+                                }
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
-                }
-                .listStyle(.plain)
-            }
-        }
-        .navigationTitle("Выбор станции")
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                Button(action: { dismiss() }) {
-                    Image(systemName: "chevron.left")
-                        .foregroundColor(.primary)
+                    .padding(.horizontal, 16)
                 }
             }
         }
@@ -59,6 +82,6 @@ struct StationListView: View {
 
 #Preview {
     NavigationStack {
-        StationListView(city: City(title: "Москва"), onSelect: { _ in })
+        StationListView(city: City(title: "Москва", code: "c213"), stationsListViewModel: StationsListViewModel(), onSelect: { _ in })
     }
 }
