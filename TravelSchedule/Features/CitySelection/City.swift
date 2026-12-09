@@ -8,8 +8,7 @@ import Foundation
 struct City: Identifiable, Hashable {
     let id = UUID()
     let title: String
-    /// Код населённого пункта в системе Яндекс Расписаний (для реальных запросов к /search/).
-    /// Заполнен только для городов, где код проверен живым запросом в спринте 18.
+    /// Код населённого пункта в Яндекс Расписаниях — запасной вариант, если у станции нет кода.
     let code: String?
 
     init(title: String, code: String? = nil) {

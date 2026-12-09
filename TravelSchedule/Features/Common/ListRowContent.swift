@@ -7,23 +7,12 @@ import SwiftUI
 
 struct ListRowContent<Trailing: View>: View {
     let title: String
-    var titleColor: Color
-    let trailing: () -> Trailing
-
-    init(
-        title: String,
-        titleColor: Color = .primary,
-        @ViewBuilder trailing: @escaping () -> Trailing = { EmptyView() }
-    ) {
-        self.title = title
-        self.titleColor = titleColor
-        self.trailing = trailing
-    }
+    @ViewBuilder let trailing: () -> Trailing
 
     var body: some View {
         HStack {
             Text(title)
-                .foregroundStyle(titleColor)
+                .foregroundStyle(.primary)
             Spacer()
             trailing()
         }
