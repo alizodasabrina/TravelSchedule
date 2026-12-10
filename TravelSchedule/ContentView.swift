@@ -6,12 +6,18 @@
 import SwiftUI
 
 struct ContentView: View {
+    @State private var isSplashShown = true
+
     var body: some View {
-        Text("Hello, world!")
-            .padding()
-            .task {
-                await NetworkTestCalls.runAll()
-            }
+        if isSplashShown {
+            SplashView()
+                .task {
+                    try? await Task.sleep(for: .seconds(2))
+                    isSplashShown = false
+                }
+        } else {
+            RootTabView()
+        }
     }
 }
 

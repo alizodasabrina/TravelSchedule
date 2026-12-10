@@ -6,5 +6,5 @@
 typealias RouteSegments = Components.Schemas.Segments
 
 protocol SearchServiceProtocol {
-    func getSchedualBetweenStations(from: String, to: String) async throws -> RouteSegments
+    func getScheduleBetweenStations(from: String, to: String, date: String?) async throws -> RouteSegments
 }

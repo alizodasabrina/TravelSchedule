@@ -523,6 +523,12 @@ components:
         duration:
           type: integer
           description: Длительность рейса в секундах
+        has_transfers:
+          type: boolean
+          description: Признак наличия пересадок по маршруту
+        start_date:
+          type: string
+          description: Дата отправления в формате YYYY-MM-DD
     Pagination:
       type: object
       properties:
