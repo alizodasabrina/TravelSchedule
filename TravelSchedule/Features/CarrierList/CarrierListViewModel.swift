@@ -30,8 +30,8 @@ final class CarrierListViewModel {
             if filterOptions.showTransfers == false, segment.has_transfers == true {
                 return false
             }
-            guard !filterOptions.selectedTimes.isEmpty else { return true }
-            guard let hour = departureHour(segment) else { return true }
+            guard !filterOptions.selectedTimes.isEmpty,
+                  let hour = departureHour(segment) else { return true }
             return filterOptions.selectedTimes.contains { $0.matches(hour: hour) }
         }
     }

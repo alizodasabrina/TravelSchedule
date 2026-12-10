@@ -122,8 +122,7 @@ struct CarrierListView: View {
                 Text(formatDate(segment.start_date ?? segment.departure))
                     .font(.system(size: 12))
             }
-            .padding(.top, 14)
-            .padding(.leading, 14)
+            .padding([.top, .leading], 14)
             .padding(.trailing, 7)
 
             HStack(spacing: 4) {
