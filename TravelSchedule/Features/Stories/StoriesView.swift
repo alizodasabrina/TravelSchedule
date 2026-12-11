@@ -32,7 +32,11 @@ struct StoriesView: View {
 
     // MARK: - Lifecycle
 
-    init(stories: [Story], startIndex: Int, viewedStoryIDs: Binding<Set<Int>>) {
+    init(
+        stories: [Story],
+        startIndex: Int,
+        viewedStoryIDs: Binding<Set<Int>>
+    ) {
         self.stories = stories
         _viewedStoryIDs = viewedStoryIDs
         let configuration = TimerConfiguration(storiesCount: stories.count)
@@ -165,10 +169,18 @@ struct StoriesView: View {
     }
 
     private static func makeTimer(configuration: TimerConfiguration) -> Timer.TimerPublisher {
-        Timer.publish(every: configuration.timerTickInterval, on: .main, in: .common)
+        Timer.publish(
+            every: configuration.timerTickInterval,
+            on: .main,
+            in: .common
+        )
     }
 }
 
 #Preview {
-    StoriesView(stories: Story.mocks, startIndex: 0, viewedStoryIDs: .constant([]))
+    StoriesView(
+        stories: Story.mocks,
+        startIndex: 0,
+        viewedStoryIDs: .constant([])
+    )
 }

@@ -88,7 +88,11 @@ struct CarrierCardView: View {
                 .font(.system(size: Constants.rowValueFontSize))
                 .foregroundStyle(Color(.accent))
         }
-        .frame(maxWidth: .infinity, minHeight: Constants.rowHeight, alignment: .leading)
+        .frame(
+            maxWidth: .infinity,
+            minHeight: Constants.rowHeight,
+            alignment: .leading
+        )
     }
 }
 

@@ -40,5 +40,9 @@ struct StoriesBarView: View {
 }
 
 #Preview {
-    StoriesBarView(stories: Story.mocks, viewedStoryIDs: [3, 4], onSelect: { _ in })
+    StoriesBarView(
+        stories: Story.mocks,
+        viewedStoryIDs: [3, 4],
+        onSelect: { _ in }
+    )
 }
