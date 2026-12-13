@@ -42,6 +42,7 @@ struct StoryView: View {
             Text(story.title)
                 .font(.system(size: Constants.titleFontSize, weight: .bold))
                 .lineLimit(Constants.titleLineLimit)
+
             Text(story.description)
                 .font(.system(size: Constants.descriptionFontSize))
                 .lineLimit(Constants.descriptionLineLimit)

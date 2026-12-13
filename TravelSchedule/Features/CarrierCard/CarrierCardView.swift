@@ -11,8 +11,7 @@ struct CarrierCardView: View {
         static let emailTitle = "E-mail"
         static let phoneTitle = "Телефон"
         static let spacing: CGFloat = 16
-        static let horizontalPadding: CGFloat = 16
-        static let topPadding: CGFloat = 16
+        static let padding: CGFloat = 16
         static let logoHeight: CGFloat = 104
         static let logoCornerRadius: CGFloat = 24
         static let titleFontSize: CGFloat = 24
@@ -34,8 +33,7 @@ struct CarrierCardView: View {
             contacts
             Spacer()
         }
-        .padding(.horizontal, Constants.horizontalPadding)
-        .padding(.top, Constants.topPadding)
+        .padding([.horizontal, .top], Constants.padding)
         .appBackground()
         .navigationTitle(Constants.navigationTitle)
         .navigationBarTitleDisplayMode(.inline)
@@ -74,6 +72,7 @@ struct CarrierCardView: View {
             if let email = carrier?.email, !email.isEmpty {
                 contactRow(title: Constants.emailTitle, value: email)
             }
+
             if let phone = carrier?.phone, !phone.isEmpty {
                 contactRow(title: Constants.phoneTitle, value: phone)
             }
@@ -84,6 +83,7 @@ struct CarrierCardView: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title)
                 .font(.system(size: Constants.rowTitleFontSize))
+
             Text(value)
                 .font(.system(size: Constants.rowValueFontSize))
                 .foregroundStyle(Color(.accent))

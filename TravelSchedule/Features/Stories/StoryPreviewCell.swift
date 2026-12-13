@@ -35,10 +35,9 @@ struct StoryPreviewCell: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: Constants.cornerRadius))
             .overlay {
-                if !isViewed {
-                    RoundedRectangle(cornerRadius: Constants.cornerRadius)
-                        .strokeBorder(Color(.accent), lineWidth: Constants.borderWidth)
-                }
+                RoundedRectangle(cornerRadius: Constants.cornerRadius)
+                    .strokeBorder(Color(.accent), lineWidth: Constants.borderWidth)
+                    .opacity(isViewed ? 0 : 1)
             }
             .opacity(isViewed ? Constants.viewedOpacity : 1)
     }
@@ -58,6 +57,7 @@ struct StoryPreviewCell: View {
 #Preview {
     HStack {
         StoryPreviewCell(story: Story.mocks[0], isViewed: false)
+
         StoryPreviewCell(story: Story.mocks[1], isViewed: true)
     }
 }
