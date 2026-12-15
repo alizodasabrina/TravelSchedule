@@ -13,6 +13,7 @@ struct UserAgreementView: View {
 
     // MARK: - Properties
 
+    @Environment(\.colorScheme) private var colorScheme
     @State private var state: UserAgreementState = .loading
 
     // MARK: - Body
@@ -38,8 +39,13 @@ struct UserAgreementView: View {
     private var content: some View {
         if let url = Constants.agreementURL {
             ZStack {
-                AgreementWebView(url: url, state: $state)
-                    .opacity(isLoaded ? 1 : 0)
+                AgreementWebView(
+                    url: url,
+                    isDarkTheme: colorScheme == .dark,
+                    state: $state
+                )
+                .opacity(isLoaded ? 1 : 0)
+
                 stateView
             }
         } else {
