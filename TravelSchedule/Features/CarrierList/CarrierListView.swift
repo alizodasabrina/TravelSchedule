@@ -65,7 +65,7 @@ struct CarrierListView: View {
                         VStack(spacing: 10) {
                             ForEach(viewModel.filteredSegments, id: \.self) { segment in
                                 NavigationLink {
-                                    CarrierCardView()
+                                    CarrierCardView(carrier: segment.thread?.carrier)
                                 } label: {
                                     routeCard(segment)
                                 }

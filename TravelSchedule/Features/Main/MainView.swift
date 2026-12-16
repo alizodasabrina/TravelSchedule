@@ -17,6 +17,10 @@ struct MainView: View {
     @State private var toEndpoint: RouteEndpoint?
     @State private var activeField: ActiveField?
     @State private var stationsListViewModel = StationsListViewModel()
+    @State private var selectedStory: Story?
+    @State private var viewedStoryIDs: Set<Int> = []
+
+    private let stories = Story.mocks
 
     private var canSearch: Bool {
         fromEndpoint != nil && toEndpoint != nil
@@ -24,6 +28,8 @@ struct MainView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            storiesBar
+
             routeCard
                 .padding(.horizontal, 16)
                 .padding(.top, 20)
@@ -53,6 +59,20 @@ struct MainView: View {
         }
         .navigationDestination(for: RouteSearch.self) { search in
             CarrierListView(search: search)
+        }
+    }
+
+    private var storiesBar: some View {
+        StoriesBarView(stories: stories, viewedStoryIDs: viewedStoryIDs) { story in
+            selectedStory = story
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .fullScreenCover(item: $selectedStory) { story in
+            StoriesView(
+                stories: stories,
+                startIndex: stories.firstIndex { $0.id == story.id } ?? 0,
+                viewedStoryIDs: $viewedStoryIDs
+            )
         }
     }
 
