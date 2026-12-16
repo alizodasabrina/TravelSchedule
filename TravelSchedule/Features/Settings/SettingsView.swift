@@ -40,7 +40,7 @@ struct SettingsView: View {
 
     private var themeRow: some View {
         ListRowContent(title: Constants.darkThemeTitle) {
-            Toggle("", isOn: $isDarkTheme)
+            Toggle(Constants.darkThemeTitle, isOn: $isDarkTheme)
                 .labelsHidden()
                 .tint(Color(.accent))
         }

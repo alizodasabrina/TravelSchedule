@@ -16,49 +16,36 @@ struct ProgressBar: View {
     let progress: CGFloat
 
     var body: some View {
-        GeometryReader { geometry in
-            ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: Constants.cornerRadius)
-                    .frame(width: geometry.size.width, height: Constants.height)
-                    .foregroundStyle(.white)
-
-                RoundedRectangle(cornerRadius: Constants.cornerRadius)
-                    .frame(
-                        width: min(progress * geometry.size.width, geometry.size.width),
-                        height: Constants.height
-                    )
-                    .foregroundStyle(Color(.accent))
-            }
-            .mask {
-                MaskView(numberOfSections: numberOfSections)
+        HStack(spacing: Constants.sectionSpacing) {
+            ForEach(0..<numberOfSections, id: \.self) { index in
+                ProgressSegmentView(fill: fill(for: index))
             }
         }
         .frame(height: Constants.height)
     }
-}
 
-// MARK: - MaskView
-
-private struct MaskView: View {
-    let numberOfSections: Int
-
-    var body: some View {
-        HStack(spacing: Constants.sectionSpacing) {
-            ForEach(0..<numberOfSections, id: \.self) { _ in
-                MaskFragmentView()
-            }
-        }
+    private func fill(for index: Int) -> CGFloat {
+        let sectionProgress = progress * CGFloat(numberOfSections) - CGFloat(index)
+        return min(max(sectionProgress, 0), 1)
     }
 }
 
-// MARK: - MaskFragmentView
+// MARK: - ProgressSegmentView
 
-private struct MaskFragmentView: View {
+private struct ProgressSegmentView: View {
+    let fill: CGFloat
+
     var body: some View {
-        RoundedRectangle(cornerRadius: Constants.cornerRadius)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(height: Constants.height)
-            .foregroundStyle(.white)
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: Constants.cornerRadius)
+                    .foregroundStyle(.white)
+
+                RoundedRectangle(cornerRadius: Constants.cornerRadius)
+                    .frame(width: fill * geometry.size.width)
+                    .foregroundStyle(Color(.accent))
+            }
+        }
     }
 }
 
