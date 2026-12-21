@@ -6,25 +6,7 @@
 import SwiftUI
 
 struct MainView: View {
-    private enum ActiveField: Identifiable {
-        case from
-        case to
-
-        var id: Self { self }
-    }
-
-    @State private var fromEndpoint: RouteEndpoint?
-    @State private var toEndpoint: RouteEndpoint?
-    @State private var activeField: ActiveField?
-    @State private var stationsListViewModel = StationsListViewModel()
-    @State private var selectedStory: Story?
-    @State private var viewedStoryIDs: Set<Int> = []
-
-    private let stories = Story.mocks
-
-    private var canSearch: Bool {
-        fromEndpoint != nil && toEndpoint != nil
-    }
+    @State private var viewModel = MainViewModel()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -34,7 +16,7 @@ struct MainView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 20)
 
-            if canSearch {
+            if viewModel.routeSearch != nil {
                 findButton
                     .padding(.top, 16)
             }
@@ -42,19 +24,17 @@ struct MainView: View {
             Spacer()
         }
         .appBackground()
-        .onAppear {
-            stationsListViewModel.loadIfNeeded()
+        .task {
+            await viewModel.loadStations()
         }
-        .fullScreenCover(item: $activeField) { field in
+        .fullScreenCover(item: $viewModel.activeField) { field in
             NavigationStack {
-                CityListView(stationsListViewModel: stationsListViewModel, onSelect: { city, station in
-                    let endpoint = RouteEndpoint(city: city, station: station)
-                    switch field {
-                    case .from: fromEndpoint = endpoint
-                    case .to: toEndpoint = endpoint
-                    }
-                    activeField = nil
+                CityListView(stationsListViewModel: viewModel.stationsListViewModel, onSelect: { city, station in
+                    viewModel.didSelect(city: city, station: station, for: field)
                 })
+            }
+            .task {
+                await viewModel.loadStations()
             }
         }
         .navigationDestination(for: RouteSearch.self) { search in
@@ -63,15 +43,15 @@ struct MainView: View {
     }
 
     private var storiesBar: some View {
-        StoriesBarView(stories: stories, viewedStoryIDs: viewedStoryIDs) { story in
-            selectedStory = story
+        StoriesBarView(stories: viewModel.stories, viewedStoryIDs: viewModel.viewedStoryIDs) { story in
+            viewModel.didTapStory(story)
         }
         .fixedSize(horizontal: false, vertical: true)
-        .fullScreenCover(item: $selectedStory) { story in
+        .fullScreenCover(item: $viewModel.selectedStory) { _ in
             StoriesView(
-                stories: stories,
-                startIndex: stories.firstIndex { $0.id == story.id } ?? 0,
-                viewedStoryIDs: $viewedStoryIDs
+                stories: viewModel.stories,
+                startIndex: viewModel.selectedStoryIndex,
+                viewedStoryIDs: $viewModel.viewedStoryIDs
             )
         }
     }
@@ -83,15 +63,15 @@ struct MainView: View {
 
             HStack(spacing: 0) {
                 VStack(spacing: 0) {
-                    fieldRow(title: "Откуда", text: fromEndpoint?.title) { activeField = .from }
-                    fieldRow(title: "Куда", text: toEndpoint?.title) { activeField = .to }
+                    fieldRow(title: "Откуда", text: viewModel.fromEndpoint?.title) { viewModel.didTapField(.from) }
+                    fieldRow(title: "Куда", text: viewModel.toEndpoint?.title) { viewModel.didTapField(.to) }
                 }
                 .background(Color.white)
                 .clipShape(RoundedRectangle(cornerRadius: 20))
                 .padding(.vertical, 16)
                 .padding(.leading, 16)
 
-                Button(action: didTapSwapButton) {
+                Button(action: viewModel.didTapSwapButton) {
                     Image(.iconChange)
                         .foregroundStyle(Color(.accent))
                         .frame(width: 36, height: 36)
@@ -120,14 +100,10 @@ struct MainView: View {
         }
     }
 
-    private func didTapSwapButton() {
-        swap(&fromEndpoint, &toEndpoint)
-    }
-
     private var findButton: some View {
         Group {
-            if let fromEndpoint, let toEndpoint {
-                NavigationLink(value: RouteSearch(from: fromEndpoint, to: toEndpoint)) {
+            if let routeSearch = viewModel.routeSearch {
+                NavigationLink(value: routeSearch) {
                     Text("Найти")
                         .font(.system(size: 17, weight: .bold))
                         .foregroundStyle(.white)

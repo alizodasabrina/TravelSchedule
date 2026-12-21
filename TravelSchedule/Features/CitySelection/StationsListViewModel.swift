@@ -4,8 +4,6 @@
 //
 
 import Foundation
-import OpenAPIRuntime
-import OpenAPIURLSession
 
 enum StationsListState {
     case loading
@@ -14,50 +12,47 @@ enum StationsListState {
     case serverError
 }
 
+@MainActor
 @Observable
 final class StationsListViewModel {
-    private(set) var state: StationsListState = .loading
-
-    private var settlements: [Components.Schemas.Settlement] = []
-
-    private var loadTask: Task<Void, Never>?
-
-    @MainActor
-    func loadIfNeeded() {
-        guard settlements.isEmpty, loadTask == nil else { return }
-        loadTask = Task { [weak self] in
-            await self?.load()
-            self?.loadTask = nil
-        }
+    private enum Constants {
+        static let countryTitle = "Россия"
     }
 
-    @MainActor
-    private func load() async {
-        guard
-            let apiKey = Bundle.main.object(forInfoDictionaryKey: "RASP_API_KEY") as? String,
-            !apiKey.isEmpty,
-            let serverURL = try? Servers.Server1.url()
-        else {
-            state = .serverError
-            return
-        }
+    // MARK: - Properties
+
+    private(set) var state: StationsListState = .loading
+    private(set) var cities: [City] = []
+
+    @ObservationIgnored private var settlements: [Components.Schemas.Settlement] = []
+    @ObservationIgnored private var isLoading = false
+    @ObservationIgnored private let networkClient: NetworkClient
+
+    // MARK: - Init
+
+    init(networkClient: NetworkClient = .shared) {
+        self.networkClient = networkClient
+    }
+
+    // MARK: - Public Methods
+
+    func loadIfNeeded() async {
+        guard state != .success, !isLoading else { return }
+        isLoading = true
+        defer { isLoading = false }
 
         state = .loading
 
-        let sessionConfiguration = URLSessionConfiguration.default
-        sessionConfiguration.timeoutIntervalForRequest = 180
-        sessionConfiguration.timeoutIntervalForResource = 180
-        let session = URLSession(configuration: sessionConfiguration)
-
-        let client = Client(serverURL: serverURL, transport: URLSessionTransport(configuration: .init(session: session)))
-        let service = StationsListService(client: client, apiKey: apiKey)
-
         do {
-            let response = try await service.getAllStations()
+            let response = try await networkClient.getAllStations()
             settlements = (response.countries ?? [])
+                .filter { $0.title == Constants.countryTitle }
                 .flatMap { $0.regions ?? [] }
                 .flatMap { $0.settlements ?? [] }
+            cities = makeCities(from: settlements)
             state = .success
+        } catch where error.isCancellation {
+            return
         } catch {
             state = error.isNoInternet ? .noInternet : .serverError
         }
@@ -69,6 +64,19 @@ final class StationsListViewModel {
         }
         return (settlement.stations ?? []).compactMap { station in
             station.title.map { Station(title: $0, code: station.codes?.yandex_code) }
+        }
+    }
+
+    // MARK: - Private Methods
+
+    private func makeCities(from settlements: [Components.Schemas.Settlement]) -> [City] {
+        settlements.compactMap { settlement in
+            guard
+                let title = settlement.title,
+                !title.isEmpty,
+                settlement.stations?.isEmpty == false
+            else { return nil }
+            return City(title: title, code: settlement.codes?.yandex_code)
         }
     }
 

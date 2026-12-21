@@ -5,7 +5,7 @@
 
 import Foundation
 
-struct City: Identifiable, Hashable {
+struct City: Identifiable, Hashable, Sendable {
     let id = UUID()
     let title: String
     /// Код населённого пункта в Яндекс Расписаниях — запасной вариант, если у станции нет кода.
@@ -15,14 +15,4 @@ struct City: Identifiable, Hashable {
         self.title = title
         self.code = code
     }
-
-    static let mock: [City] = [
-        City(title: "Москва", code: "c213"),
-        City(title: "Санкт Петербург", code: "c2"),
-        City(title: "Сочи"),
-        City(title: "Горный воздух"),
-        City(title: "Краснодар"),
-        City(title: "Казань"),
-        City(title: "Омск"),
-    ]
 }

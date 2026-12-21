@@ -6,16 +6,15 @@
 import SwiftUI
 
 struct StationListView: View {
-    let city: City
     let stationsListViewModel: StationsListViewModel
     let onSelect: (Station) -> Void
 
-    @State private var searchText = ""
+    @State private var viewModel: StationListViewModel
 
-    @State private var stations: [Station] = []
-
-    private var filteredStations: [Station] {
-        searchText.isEmpty ? stations : stations.filter { $0.title.localizedCaseInsensitiveContains(searchText) }
+    init(city: City, stationsListViewModel: StationsListViewModel, onSelect: @escaping (Station) -> Void) {
+        self.stationsListViewModel = stationsListViewModel
+        self.onSelect = onSelect
+        _viewModel = State(initialValue: StationListViewModel(city: city))
     }
 
     var body: some View {
@@ -41,21 +40,18 @@ struct StationListView: View {
                 BackButton()
             }
         }
-        .onAppear {
-            stationsListViewModel.loadIfNeeded()
-        }
         .task(id: stationsListViewModel.state) {
-            stations = stationsListViewModel.stations(for: city)
+            viewModel.updateStations(from: stationsListViewModel)
         }
     }
 
     private var content: some View {
         VStack(spacing: 0) {
-            SearchField(text: $searchText)
+            SearchField(text: $viewModel.searchText)
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
 
-            if filteredStations.isEmpty {
+            if viewModel.filteredStations.isEmpty {
                 Spacer()
                 Text("Станция не найдена")
                     .font(.system(size: 24, weight: .bold))
@@ -63,7 +59,7 @@ struct StationListView: View {
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0) {
-                        ForEach(filteredStations) { station in
+                        ForEach(viewModel.filteredStations) { station in
                             Button(action: { onSelect(station) }) {
                                 ListRowContent(title: station.title) {
                                     Image(.iconChevron)

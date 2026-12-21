@@ -6,12 +6,9 @@
 import SwiftUI
 
 struct CarrierListView: View {
-    let search: RouteSearch
-
     @State private var viewModel: CarrierListViewModel
 
     init(search: RouteSearch) {
-        self.search = search
         _viewModel = State(initialValue: CarrierListViewModel(search: search))
     }
 
@@ -50,7 +47,7 @@ struct CarrierListView: View {
 
     private var content: some View {
         VStack(spacing: 0) {
-            Text("\(search.from.title) → \(search.to.title)")
+            Text(viewModel.title)
                 .font(.system(size: 24, weight: .bold))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)
@@ -119,22 +116,22 @@ struct CarrierListView: View {
                     }
                 }
                 Spacer()
-                Text(formatDate(segment.start_date ?? segment.departure))
+                Text(viewModel.date(for: segment))
                     .font(.system(size: 12))
             }
             .padding([.top, .leading], 14)
             .padding(.trailing, 7)
 
             HStack(spacing: 4) {
-                Text(formatTime(segment.departure))
+                Text(viewModel.departureTime(for: segment))
                     .font(.system(size: 17))
                 Rectangle().frame(height: 1).foregroundStyle(Color(.grayUniversal))
-                if let duration = segment.duration {
-                    Text(formatDuration(duration))
+                if let duration = viewModel.duration(for: segment) {
+                    Text(duration)
                         .font(.system(size: 12))
                 }
                 Rectangle().frame(height: 1).foregroundStyle(Color(.grayUniversal))
-                Text(formatTime(segment.arrival))
+                Text(viewModel.arrivalTime(for: segment))
                     .font(.system(size: 17))
             }
             .padding(.horizontal, 14)
@@ -145,39 +142,6 @@ struct CarrierListView: View {
         .background(Color(.cardBackground))
         .clipShape(RoundedRectangle(cornerRadius: 24))
     }
-
-    private func formatDuration(_ seconds: Int) -> String {
-        let hours = seconds / 3600
-        guard hours > 0 else { return "\(seconds / 60) мин" }
-        return "\(hours) \(hoursWord(hours))"
-    }
-
-    private func hoursWord(_ hours: Int) -> String {
-        let lastTwoDigits = hours % 100
-        let lastDigit = hours % 10
-        if (11...14).contains(lastTwoDigits) { return "часов" }
-        switch lastDigit {
-        case 1: return "час"
-        case 2...4: return "часа"
-        default: return "часов"
-        }
-    }
-
-    private func formatTime(_ raw: String?) -> String {
-        raw?.scheduleTime ?? ""
-    }
-
-    private func formatDate(_ raw: String?) -> String {
-        guard let date = raw?.scheduleDay else { return "" }
-        return Self.dayFormatter.string(from: date)
-    }
-
-    private static let dayFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "ru_RU")
-        formatter.dateFormat = "d MMMM"
-        return formatter
-    }()
 }
 
 #Preview {
