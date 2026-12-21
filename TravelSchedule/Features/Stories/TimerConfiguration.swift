@@ -5,7 +5,7 @@
 
 import Foundation
 
-struct TimerConfiguration {
+struct TimerConfiguration: Sendable {
     let timerTickInterval: TimeInterval
     let progressPerTick: CGFloat
     private let storiesCount: Int
