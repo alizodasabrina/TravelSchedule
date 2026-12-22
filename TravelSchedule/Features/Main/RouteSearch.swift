@@ -3,7 +3,7 @@
 //  TravelSchedule
 //
 
-struct RouteSearch: Hashable {
+struct RouteSearch: Hashable, Sendable {
     let from: RouteEndpoint
     let to: RouteEndpoint
 }

@@ -5,7 +5,7 @@
 
 import Foundation
 
-struct FilterOptions {
+struct FilterOptions: Equatable, Sendable {
     var selectedTimes: Set<DepartureTime> = []
     var showTransfers: Bool?
 

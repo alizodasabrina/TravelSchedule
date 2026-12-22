@@ -20,7 +20,7 @@ struct SettingsView: View {
 
     // MARK: - Properties
 
-    @AppStorage(AppStorageKey.isDarkTheme) private var isDarkTheme = false
+    @State private var viewModel = SettingsViewModel()
 
     // MARK: - Body
 
@@ -40,7 +40,7 @@ struct SettingsView: View {
 
     private var themeRow: some View {
         ListRowContent(title: Constants.darkThemeTitle) {
-            Toggle(Constants.darkThemeTitle, isOn: $isDarkTheme)
+            Toggle(Constants.darkThemeTitle, isOn: $viewModel.isDarkTheme)
                 .labelsHidden()
                 .tint(Color(.accent))
         }

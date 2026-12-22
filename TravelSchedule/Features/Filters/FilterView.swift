@@ -7,7 +7,14 @@ import SwiftUI
 
 struct FilterView: View {
     @Binding var options: FilterOptions
+
     @Environment(\.dismiss) private var dismiss
+    @State private var viewModel: FilterViewModel
+
+    init(options: Binding<FilterOptions>) {
+        _options = options
+        _viewModel = State(initialValue: FilterViewModel(options: options.wrappedValue))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -19,8 +26,8 @@ struct FilterView: View {
                 ForEach(DepartureTime.allCases, id: \.self) { time in
                     row(
                         title: time.rawValue,
-                        icon: options.selectedTimes.contains(time) ? .iconCheckboxOn : .iconCheckboxOff,
-                        action: { toggle(time) }
+                        icon: viewModel.isSelected(time) ? .iconCheckboxOn : .iconCheckboxOff,
+                        action: { viewModel.didTapTime(time) }
                     )
                 }
             }
@@ -31,13 +38,13 @@ struct FilterView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.bottom, 16)
 
-                row(title: "Да", icon: options.showTransfers == true ? .iconRadioOn : .iconRadioOff, action: { options.showTransfers = true })
-                row(title: "Нет", icon: options.showTransfers == false ? .iconRadioOn : .iconRadioOff, action: { options.showTransfers = false })
+                row(title: "Да", icon: viewModel.options.showTransfers == true ? .iconRadioOn : .iconRadioOff, action: { viewModel.didSelectTransfers(true) })
+                row(title: "Нет", icon: viewModel.options.showTransfers == false ? .iconRadioOn : .iconRadioOff, action: { viewModel.didSelectTransfers(false) })
             }
 
             Spacer()
 
-            if options.isActive {
+            if viewModel.options.isActive {
                 Button(action: { dismiss() }) {
                     Text("Применить")
                         .foregroundStyle(.white)
@@ -58,13 +65,8 @@ struct FilterView: View {
                 BackButton()
             }
         }
-    }
-
-    private func toggle(_ time: DepartureTime) {
-        if options.selectedTimes.contains(time) {
-            options.selectedTimes.remove(time)
-        } else {
-            options.selectedTimes.insert(time)
+        .onChange(of: viewModel.options) { _, newOptions in
+            options = newOptions
         }
     }
 

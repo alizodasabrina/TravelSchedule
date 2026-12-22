@@ -22,7 +22,13 @@ struct CarrierCardView: View {
 
     // MARK: - Properties
 
-    let carrier: Components.Schemas.Carrier?
+    @State private var viewModel: CarrierCardViewModel
+
+    // MARK: - Init
+
+    init(carrier: Components.Schemas.Carrier?) {
+        _viewModel = State(initialValue: CarrierCardViewModel(carrier: carrier))
+    }
 
     // MARK: - Body
 
@@ -49,7 +55,7 @@ struct CarrierCardView: View {
     // MARK: - Private Views
 
     private var logo: some View {
-        AsyncImage(url: carrier?.logo.flatMap(URL.init(string:))) { image in
+        AsyncImage(url: viewModel.logoURL) { image in
             image
                 .resizable()
                 .scaledToFit()
@@ -63,17 +69,17 @@ struct CarrierCardView: View {
     }
 
     private var title: some View {
-        Text(carrier?.title ?? "")
+        Text(viewModel.title)
             .font(.system(size: Constants.titleFontSize, weight: .bold))
     }
 
     private var contacts: some View {
         VStack(spacing: 0) {
-            if let email = carrier?.email, !email.isEmpty {
+            if let email = viewModel.email {
                 contactRow(title: Constants.emailTitle, value: email)
             }
 
-            if let phone = carrier?.phone, !phone.isEmpty {
+            if let phone = viewModel.phone {
                 contactRow(title: Constants.phoneTitle, value: phone)
             }
         }

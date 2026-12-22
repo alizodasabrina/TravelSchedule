@@ -3,7 +3,6 @@
 //  TravelSchedule
 //
 
-import Combine
 import SwiftUI
 
 struct StoriesView: View {
@@ -20,15 +19,8 @@ struct StoriesView: View {
 
     // MARK: - Properties
 
-    let stories: [Story]
-    @Binding var viewedStoryIDs: Set<Int>
-
     @Environment(\.dismiss) private var dismiss
-    @State private var currentStoryIndex: Int
-    @State private var progress: CGFloat
-    @State private var timer: Timer.TimerPublisher
-    @State private var cancellable: Cancellable?
-    private let configuration: TimerConfiguration
+    @State private var viewModel: StoriesViewModel
 
     // MARK: - Lifecycle
 
@@ -37,13 +29,11 @@ struct StoriesView: View {
         startIndex: Int,
         viewedStoryIDs: Binding<Set<Int>>
     ) {
-        self.stories = stories
-        _viewedStoryIDs = viewedStoryIDs
-        let configuration = TimerConfiguration(storiesCount: stories.count)
-        self.configuration = configuration
-        _currentStoryIndex = State(initialValue: startIndex)
-        _progress = State(initialValue: configuration.progress(for: startIndex))
-        _timer = State(initialValue: Self.makeTimer(configuration: configuration))
+        _viewModel = State(initialValue: StoriesViewModel(
+            stories: stories,
+            startIndex: startIndex,
+            onStoryViewed: { viewedStoryIDs.wrappedValue.insert($0) }
+        ))
     }
 
     // MARK: - Body
@@ -55,7 +45,7 @@ struct StoriesView: View {
 
             storiesTabView
 
-            ProgressBar(numberOfSections: stories.count, progress: progress)
+            ProgressBar(numberOfSections: viewModel.stories.count, progress: viewModel.progress)
                 .padding(.top, Constants.progressBarTopPadding)
                 .padding(.horizontal, Constants.progressBarHorizontalPadding)
 
@@ -65,26 +55,27 @@ struct StoriesView: View {
         }
         .preferredColorScheme(.dark)
         .onAppear {
-            markStoryAsViewed(at: currentStoryIndex)
-            resetTimer()
+            viewModel.didAppear()
         }
-        .onDisappear {
-            cancellable?.cancel()
+        .task(id: viewModel.timerID) {
+            await viewModel.runTimer()
         }
-        .onReceive(timer) { _ in
-            timerTick()
+        .onChange(of: viewModel.currentStoryIndex) { _, newIndex in
+            viewModel.didChangeStory(to: newIndex)
         }
-        .onChange(of: currentStoryIndex) { _, newIndex in
-            didChangeStory(to: newIndex)
+        .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
+            if shouldDismiss {
+                dismiss()
+            }
         }
     }
 
     // MARK: - Private Views
 
     private var storiesTabView: some View {
-        TabView(selection: $currentStoryIndex) {
-            ForEach(stories.indices, id: \.self) { index in
-                StoryView(story: stories[index])
+        TabView(selection: $viewModel.currentStoryIndex) {
+            ForEach(viewModel.stories.indices, id: \.self) { index in
+                StoryView(story: viewModel.stories[index])
                     .tag(index)
             }
         }
@@ -93,7 +84,7 @@ struct StoriesView: View {
         .padding(.top, Constants.contentTopPadding)
         .padding(.bottom, Constants.contentBottomPadding)
         .onTapGesture {
-            didTapStory()
+            viewModel.didTapStory()
         }
         .simultaneousGesture(swipeDownGesture)
     }
@@ -113,67 +104,6 @@ struct StoriesView: View {
 
     private func didTapCloseButton() {
         dismiss()
-    }
-
-    private func didTapStory() {
-        showNextStory()
-        resetTimer()
-    }
-
-    private func timerTick() {
-        let nextProgress = progress + configuration.progressPerTick
-        guard nextProgress < 1 else {
-            dismiss()
-            return
-        }
-        withAnimation {
-            progress = nextProgress
-        }
-        let index = configuration.storyIndex(for: nextProgress)
-        if index != currentStoryIndex {
-            withAnimation {
-                currentStoryIndex = index
-            }
-        }
-    }
-
-    private func showNextStory() {
-        let nextIndex = currentStoryIndex + 1
-        guard nextIndex < stories.count else {
-            dismiss()
-            return
-        }
-        withAnimation {
-            currentStoryIndex = nextIndex
-        }
-    }
-
-    private func didChangeStory(to index: Int) {
-        markStoryAsViewed(at: index)
-        guard configuration.storyIndex(for: progress) != index else { return }
-        withAnimation {
-            progress = configuration.progress(for: index)
-        }
-        resetTimer()
-    }
-
-    private func markStoryAsViewed(at index: Int) {
-        guard stories.indices.contains(index) else { return }
-        viewedStoryIDs.insert(stories[index].id)
-    }
-
-    private func resetTimer() {
-        cancellable?.cancel()
-        timer = Self.makeTimer(configuration: configuration)
-        cancellable = timer.connect()
-    }
-
-    private static func makeTimer(configuration: TimerConfiguration) -> Timer.TimerPublisher {
-        Timer.publish(
-            every: configuration.timerTickInterval,
-            on: .main,
-            in: .common
-        )
     }
 }
 

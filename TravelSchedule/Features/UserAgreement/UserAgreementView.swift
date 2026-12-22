@@ -8,13 +8,12 @@ import SwiftUI
 struct UserAgreementView: View {
     private enum Constants {
         static let title = "Пользовательское соглашение"
-        static let agreementURL = URL(string: "https://yandex.ru/legal/practicum_offer")
     }
 
     // MARK: - Properties
 
     @Environment(\.colorScheme) private var colorScheme
-    @State private var state: UserAgreementState = .loading
+    @State private var viewModel = UserAgreementViewModel()
 
     // MARK: - Body
 
@@ -31,20 +30,21 @@ struct UserAgreementView: View {
                     BackButton()
                 }
             }
+            .task {
+                await viewModel.preparePage(isDarkTheme: colorScheme == .dark)
+            }
     }
 
     // MARK: - Private Views
 
     @ViewBuilder
     private var content: some View {
-        if let url = Constants.agreementURL {
+        if let url = viewModel.url {
             ZStack {
-                AgreementWebView(
-                    url: url,
-                    isDarkTheme: colorScheme == .dark,
-                    state: $state
-                )
-                .opacity(isLoaded ? 1 : 0)
+                if viewModel.isPageReady {
+                    AgreementWebView(url: url, state: $viewModel.state)
+                        .opacity(viewModel.isLoaded ? 1 : 0)
+                }
 
                 stateView
             }
@@ -55,7 +55,7 @@ struct UserAgreementView: View {
 
     @ViewBuilder
     private var stateView: some View {
-        switch state {
+        switch viewModel.state {
         case .loading:
             ProgressView()
         case .loaded:
@@ -67,13 +67,6 @@ struct UserAgreementView: View {
                 ServerErrorView()
             }
         }
-    }
-
-    // MARK: - Private Properties
-
-    private var isLoaded: Bool {
-        if case .loaded = state { return true }
-        return false
     }
 }
 
